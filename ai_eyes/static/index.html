@@ -1,0 +1,37 @@
+﻿<!doctype html>
+<html><head><meta charset="utf-8"><title>AI Eyes</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+body{margin:0;font-family:system-ui;background:#0f1117;color:#e6e6e6}
+header{padding:14px 24px;background:#171a23;font-size:22px;font-weight:600}
+nav button{background:none;border:0;color:#aaa;padding:12px 20px;font-size:15px;cursor:pointer}
+nav button.on{color:#fff;border-bottom:2px solid #4f8cff}
+main{padding:24px;max-width:900px;margin:auto}
+.hide{display:none}img.feed{width:100%;border-radius:8px;background:#000;min-height:300px}
+input,button.act{padding:8px 12px;border-radius:6px;border:1px solid #333;background:#1d212c;color:#fff;margin-right:8px}
+button.act{background:#4f8cff;border:0;cursor:pointer}
+li{display:flex;justify-content:space-between;padding:8px;border-bottom:1px solid #222}
+#msg{margin:10px 0;color:#7fd}
+</style></head><body>
+<header>ðŸ‘ AI Eyes</header>
+<nav><button id="t1" class="on" onclick="tab(1)">Live Feed</button><button id="t2" onclick="tab(2)">Face Registration</button></nav>
+<main>
+<section id="s1"><img class="feed" src="/api/stream" alt="Live feed"></section>
+<section id="s2" class="hide">
+<h3>Register a face</h3>
+<input id="pname" placeholder="Name"><input id="file" type="file" accept="image/*">
+<button class="act" onclick="upload()">Upload &amp; create embedding</button>
+<div id="msg"></div>
+<h3>Registered faces</h3><ul id="list" style="list-style:none;padding:0"></ul>
+</section></main>
+<script>
+function tab(n){for(const i of [1,2]){document.getElementById('s'+i).classList.toggle('hide',i!=n);document.getElementById('t'+i).classList.toggle('on',i==n)}if(n==2)load()}
+async function load(){const r=await (await fetch('/api/faces')).json();
+list.innerHTML=r.map(f=>`<li>${f.name}<button class="act" onclick="del(${f.id})">Delete</button></li>`).join('')||'<li>None yet</li>'}
+async function upload(){const f=document.getElementById("file").files[0];if(!pname.value||!f){msg.textContent='Enter name and choose image';return}
+const fd=new FormData();fd.append('name',pname.value);fd.append('file',f);
+const r=await fetch('/api/faces',{method:'POST',body:fd});const j=await r.json();
+msg.textContent=r.ok?'Registered '+j.name:(j.detail||'Error');if(r.ok){pname.value='';document.getElementById('file').value=''}load()}
+async function del(id){await fetch('/api/faces/'+id,{method:'DELETE'});load()}
+</script></body></html>
+
