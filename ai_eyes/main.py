@@ -108,6 +108,22 @@ async def add_face(name: str = Form(...), file: UploadFile = File(...)):
     return {"ok": True, "name": name}
 
 
+@app.post("/api/faces/selfie")
+def add_selfie(name: str = Form(...)):
+    """Register a face from the current webcam frame."""
+    if cam.frame is None:
+        raise HTTPException(503, "Webcam not ready")
+    faces = fa.get(cam.frame.copy())
+    if not faces:
+        raise HTTPException(422, "No face found - face the camera and try again")
+    face = max(faces, key=lambda f: (f.bbox[2] - f.bbox[0]) * (f.bbox[3] - f.bbox[1]))
+    with db_lock:
+        db.execute("INSERT INTO faces(name, embedding) VALUES(?,?)",
+                   (name, face.normed_embedding.astype(np.float32).tobytes()))
+        db.commit()
+    return {"ok": True, "name": name}
+
+
 @app.get("/api/faces")
 def list_faces():
     with db_lock:

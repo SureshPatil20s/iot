@@ -21,11 +21,17 @@ li{display:flex;justify-content:space-between;padding:8px;border-bottom:1px soli
 <h3>Register a face</h3>
 <input id="pname" placeholder="Name"><input id="file" type="file" accept="image/*">
 <button class="act" onclick="upload()">Upload &amp; create embedding</button>
+<button class="act" onclick="selfie()">📸 Take selfie</button>
+<div style="margin-top:12px"><img id="prev" class="feed" style="max-width:480px;min-height:0" alt="Camera preview"></div>
 <div id="msg"></div>
 <h3>Registered faces</h3><ul id="list" style="list-style:none;padding:0"></ul>
 </section></main>
 <script>
-function tab(n){for(const i of [1,2]){document.getElementById('s'+i).classList.toggle('hide',i!=n);document.getElementById('t'+i).classList.toggle('on',i==n)}if(n==2)load()}
+async function selfie(){if(!pname.value){msg.textContent='Enter a name first';return}
+const fd=new FormData();fd.append('name',pname.value);
+const r=await fetch('/api/faces/selfie',{method:'POST',body:fd});const j=await r.json();
+msg.textContent=r.ok?'Registered '+j.name:(j.detail||'Error');if(r.ok)pname.value='';load()}
+function tab(n){prev.src=n==2?'/api/stream':'';document.querySelector('.feed').src=n==1?'/api/stream':'';for(const i of [1,2]){document.getElementById('s'+i).classList.toggle('hide',i!=n);document.getElementById('t'+i).classList.toggle('on',i==n)}if(n==2)load()}
 async function load(){const r=await (await fetch('/api/faces')).json();
 list.innerHTML=r.map(f=>`<li>${f.name}<button class="act" onclick="del(${f.id})">Delete</button></li>`).join('')||'<li>None yet</li>'}
 async function upload(){const f=document.getElementById("file").files[0];if(!pname.value||!f){msg.textContent='Enter name and choose image';return}
